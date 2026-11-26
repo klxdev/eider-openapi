@@ -3,6 +3,10 @@
 eider-openapi's versions (semver). Before 1.0 the MAJOR.MINOR is the Eider toolchain's it
 goes with (`eider` in eider.toml), the PATCH its own.
 
+## 0.7.1
+
+For Eider 0.7.10. No library change. `scripts/env.sh` names eider-logging, eider-tls and eider-compression as local overrides, which eider-http depends on now.
+
 ## 0.7.0
 
 For Eider 0.7 (`eider = "0.7"`). Requires eider-http and eider-json 0.7.0. Nothing else changed.
