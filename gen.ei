@@ -479,7 +479,7 @@ fn define_record(inout g: Gen, name: List[u8], s: u32, where: List[u8]) -> Resul
         doc_comment(inout o, sfld(g.d, ps, "description").unwrap_or(List.new()), "    ")
         w(inout o, "    ")
         if !bytes.eq(ident, key) {
-            w(inout o, "@[serial(name = ")
+            w(inout o, "@[serialization(name = ")
             wb(inout o, quoted(key))
             w(inout o, ")] ")
         }
@@ -511,7 +511,7 @@ fn define_enum(inout g: Gen, name: List[u8], s: u32, where: List[u8]) -> Result[
         g.variants.push(vn.copy())
         w(inout o, "    | ")
         if !bytes.eq(vn, v) {
-            w(inout o, "@[serial(name = ")
+            w(inout o, "@[serialization(name = ")
             wb(inout o, quoted(v))
             w(inout o, ")] ")
         }
@@ -1317,12 +1317,12 @@ fn client_code(inout g: Gen, ops: List[Op], schemes: List[List[u8]]) -> List[u8]
         }
         if op.has_body {
             if op.body_required {
-                w(inout o, "        let enc = match json.to_bytes(body) {{\n            Ok(b) => b\n            Err(e) => {{ return Err(Failure(0, List.new(), openapi.text(serial.error_text(e)))) }}\n        }}\n")
+                w(inout o, "        let enc = match json.to_bytes(body) {{\n            Ok(b) => b\n            Err(e) => {{ return Err(Failure(0, List.new(), openapi.text(serialization.error_text(e)))) }}\n        }}\n")
                 w(inout o, "        req.set_header(\"Content-Type\", sys.lit(\"application/json\"))\n        req.body = schema.prune(")
                 wb(inout o, op.ident)
                 w(inout o, "_body(), enc)\n")
             } else {
-                w(inout o, "        match body {{\n            Some(b) => {{\n                let enc = match json.to_bytes(b) {{\n                    Ok(x) => x\n                    Err(e) => {{ return Err(Failure(0, List.new(), openapi.text(serial.error_text(e)))) }}\n                }}\n                req.set_header(\"Content-Type\", sys.lit(\"application/json\"))\n                req.body = schema.prune(")
+                w(inout o, "        match body {{\n            Some(b) => {{\n                let enc = match json.to_bytes(b) {{\n                    Ok(x) => x\n                    Err(e) => {{ return Err(Failure(0, List.new(), openapi.text(serialization.error_text(e)))) }}\n                }}\n                req.set_header(\"Content-Type\", sys.lit(\"application/json\"))\n                req.body = schema.prune(")
                 wb(inout o, op.ident)
                 w(inout o, "_body(), enc)\n            }}\n            None => {{}}\n        }}\n")
             }
@@ -1337,7 +1337,7 @@ fn client_code(inout g: Gen, ops: List[Op], schemes: List[List[u8]]) -> List[u8]
         } else {
             w(inout o, "        let got: Result[")
             wb(inout o, op.out_ty)
-            w(inout o, ", serial.Error] = json.from_bytes(resp.body)\n        match got {{\n            Ok(v) => Ok(v)\n            Err(e) => Err(Failure(resp.status, resp.body, openapi.text(serial.error_text(e))))\n        }}\n")
+            w(inout o, ", serialization.Error] = json.from_bytes(resp.body)\n        match got {{\n            Ok(v) => Ok(v)\n            Err(e) => Err(Failure(resp.status, resp.body, openapi.text(serialization.error_text(e))))\n        }}\n")
         }
         w(inout o, "    }}\n")
     }
@@ -1531,7 +1531,7 @@ pub fn generate(spec: List[u8], opts: Options) -> Result[List[u8], List[u8]] {
     w(inout out, ".\n\n")
     w(inout out, "import core.sys\nimport std.bytes\n")
     if opts.client { w(inout out, "import std.net\nimport std.time\n") }
-    w(inout out, "import std.serial\nimport json\nimport http\nimport http.problem\n")
+    w(inout out, "import std.serialization\nimport json\nimport http\nimport http.problem\n")
     if opts.client { w(inout out, "import http.client\n") }
     w(inout out, "import openapi\nimport openapi.schema\n\n// ---- types\n\n")
     wb(inout out, g.types)

@@ -6,7 +6,7 @@
 import core.sys
 import std.bytes
 import std.io
-import std.serial
+import std.serialization
 import json
 import http
 import http.problem
@@ -19,7 +19,7 @@ type NewNote = { title: String, body: Option[String], stars: u8 }
 @[derive(Serialize, Deserialize, Schematic)]
 type Note = { id: i64, title: String, body: Option[String], stars: u8 }
 
-@[derive(Serialize, Deserialize, Schematic), serial(tag = "kind")]
+@[derive(Serialize, Deserialize, Schematic), serialization(tag = "kind")]
 type Event =
     | Created(id: i64)
     | Gone

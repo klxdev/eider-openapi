@@ -26,7 +26,7 @@
 
 import core.sys
 import std.bytes
-import std.serial
+import std.serialization
 import json
 import http
 import http.router
@@ -459,9 +459,9 @@ fn pointer(path: List[u8]) -> List[u8] {
 
 /// A 400 with one field error for each thing wrong with the body (a failed decode can report
 /// several: every `@[check]` violation of a record is one).
-fn decode_failed(e: serial.Error) -> problem.ApiError {
+fn decode_failed(e: serialization.Error) -> problem.ApiError {
     let mut p = problem.bad_request("the request does not match the API description")
-    for x in serial.errors(e) {
+    for x in serialization.errors(e) {
         p.errors.push(problem.FieldError(sys.lit("body"), pointer(x.path), x.msg))
     }
     p
@@ -469,7 +469,7 @@ fn decode_failed(e: serial.Error) -> problem.ApiError {
 
 /// The request body of `i` decoded as a `T` with eider-json's codec (it was validated
 /// against the operation's schema first; a body the schema accepts but T doesn't is a 400).
-pub fn body_as[T: serial.Deserialize](i: Input) -> Result[T, problem.ApiError] {
+pub fn body_as[T: serialization.Deserialize](i: Input) -> Result[T, problem.ApiError] {
     if !i.has_body { return Err(problem.bad_request("a JSON body is required")) }
     match T.deserialize(json.deserializer(i.doc, i.doc.root)) {
         Ok(x) => Ok(x)
@@ -479,7 +479,7 @@ pub fn body_as[T: serial.Deserialize](i: Input) -> Result[T, problem.ApiError] {
 
 /// The answer to a handler's result: `u` encoded as JSON with the operation's success
 /// status (none for 204), or the error's problem+json.
-pub fn answer[U: serial.Serialize](i: Input, r: Result[U, problem.ApiError]) -> http.Response {
+pub fn answer[U: serialization.Serialize](i: Input, r: Result[U, problem.ApiError]) -> http.Response {
     match r {
         Ok(u) => {
             if i.status == 204 { return http.response(204) }
@@ -495,7 +495,7 @@ pub fn answer[U: serial.Serialize](i: Input, r: Result[U, problem.ApiError]) -> 
 /// A handler from `f(T) -> U` where the body is a `T` and the answer a `U`, both through
 /// their derived JSON codecs: `svc.add(op, openapi.json_body(create))`. With the schemas
 /// from `Schematic` (`T.json_schema()`) nothing about T or U is written by hand.
-pub fn json_body[T: serial.Deserialize, U: serial.Serialize](f: fn(T) -> Result[U, problem.ApiError]) -> fn(Input) -> http.Response {
+pub fn json_body[T: serialization.Deserialize, U: serialization.Serialize](f: fn(T) -> Result[U, problem.ApiError]) -> fn(Input) -> http.Response {
     |i: Input| -> http.Response {
         let got: Result[T, problem.ApiError] = body_as(i)
         match got {
@@ -507,7 +507,7 @@ pub fn json_body[T: serial.Deserialize, U: serial.Serialize](f: fn(T) -> Result[
 
 /// `json_body` for a function that also reads the `Input` (path and query parameters,
 /// the principal).
-pub fn json_body_with[T: serial.Deserialize, U: serial.Serialize](f: fn(Input, T) -> Result[U, problem.ApiError]) -> fn(Input) -> http.Response {
+pub fn json_body_with[T: serialization.Deserialize, U: serialization.Serialize](f: fn(Input, T) -> Result[U, problem.ApiError]) -> fn(Input) -> http.Response {
     |i: Input| -> http.Response {
         let got: Result[T, problem.ApiError] = body_as(i)
         match got {
@@ -518,7 +518,7 @@ pub fn json_body_with[T: serial.Deserialize, U: serial.Serialize](f: fn(Input, T
 }
 
 /// A handler for an operation without a body: `f(Input) -> U`, the answer through U's codec.
-pub fn json_out[U: serial.Serialize](f: fn(Input) -> Result[U, problem.ApiError]) -> fn(Input) -> http.Response {
+pub fn json_out[U: serialization.Serialize](f: fn(Input) -> Result[U, problem.ApiError]) -> fn(Input) -> http.Response {
     |i: Input| -> http.Response { answer(i, f(i)) }
 }
 

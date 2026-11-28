@@ -4,30 +4,30 @@
 import core.sys
 import std.bytes
 import std.io
-import std.serial
+import std.serialization
 import json
 import openapi.schema
 import openapi.derive
 
-@[derive(Serialize, Deserialize, Schematic), serial(rename_all = "camelCase")]
+@[derive(Serialize, Deserialize, Schematic), serialization(rename_all = "camelCase")]
 type Todo = {
-    @[serial(name = "id")] todo_id: i64,
+    @[serialization(name = "id")] todo_id: i64,
     title: String,
     note: Option[String],
     done: bool,
     tags: List[String],
-    @[serial(default)] priority: i32,
-    @[serial(skip)] cache: List[u8],
+    @[serialization(default)] priority: i32,
+    @[serialization(skip)] cache: List[u8],
     @[json(flatten)] meta: Meta,
 }
 
 @[derive(Serialize, Deserialize, Schematic)]
-type Meta = { created: i64, @[serial(name = "by")] author: String }
+type Meta = { created: i64, @[serialization(name = "by")] author: String }
 
-@[derive(Serialize, Deserialize, Schematic), serial(tag = "kind", rename_all = "snake_case")]
+@[derive(Serialize, Deserialize, Schematic), serialization(tag = "kind", rename_all = "snake_case")]
 type Shape =
     | Circle(radius: i64)
-    | @[serial(name = "box")] Rect(w: i64, h: i64)
+    | @[serialization(name = "box")] Rect(w: i64, h: i64)
     | Empty
     | Dot
 
@@ -63,12 +63,12 @@ fn agree(text: str) uses io {
         bytes.append(inout l, es[i].detail)
     }
     io.outln(l)
-    let r: Result[Product, serial.Error] = json.from_bytes(sys.lit(text))
+    let r: Result[Product, serialization.Error] = json.from_bytes(sys.lit(text))
     match r {
         Ok(_) => print("decoder: ok")
         Err(e) => {
             let mut m = sys.lit("decoder: ")
-            bytes.append(inout m, bytes.join(serial.messages(e), sys.lit("; ")))
+            bytes.append(inout m, bytes.join(serialization.messages(e), sys.lit("; ")))
             io.outln(m)
         }
     }
@@ -79,7 +79,7 @@ fn show(name: str, s: schema.Schema) uses io {
     io.outln(schema.to_json(s))
 }
 
-fn valid[T: serial.Serialize](s: schema.Schema, x: T) uses io {
+fn valid[T: serialization.Serialize](s: schema.Schema, x: T) uses io {
     let d = json.parse(json.to_bytes(x).unwrap()).unwrap()
     let es = schema.validate(s, d)
     if es.len() == 0 {

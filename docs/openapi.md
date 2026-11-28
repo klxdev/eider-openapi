@@ -149,7 +149,7 @@ the error's problem+json. `no_input` and `no_output` fill the ends for operation
 them.
 
 **Derived schemas and codecs (`openapi.derive`).** `Todo.json_schema()` is the JSON Schema of a
-record or enum, derived by comptime reflection from the same type and `@[serial(...)]`/`@[json(...)]` attributes
+record or enum, derived by comptime reflection from the same type and `@[serialization(...)]`/`@[json(...)]` attributes
 eider-json's codecs read, so a schema can't drift from its handler's types (O3). Records are
 objects (closed unless `@[json(unknown = "ignore")]`; a field is required unless it is an
 `Option` or `@[json(default)]`), enums with fields are `oneOf` with the discriminator fixed per
@@ -171,7 +171,7 @@ floats (O4). `Schematic` is `@[derive]` like `Serialize`, opted into with `@[der
 (give `json_schema` and, for T inside other types, `sample`).
 
 **Validation rules (`@[check]`).** `@[check(min = 1, max = 99, min_len = 3, format = "email",
-one_of = "a,b")]` on a field (std/serial; eider-lang C8.64) is read into the schema (`minimum`,
+one_of = "a,b")]` on a field (std/serialization; eider-lang C8.64) is read into the schema (`minimum`,
 `maximum`, `minLength`/`maxLength` or `minItems`/`maxItems`, `format`, `enum`; the value rules go to
 the elements of arrays and maps), and the same attribute makes the derived decoder reject what the
 schema rejects, with the same words. The schema validator checks the formats of std/validate
@@ -194,7 +194,7 @@ The generator (`openapi/gen`, a pure function from document text to source text;
 command line) reads an OpenAPI 3.x document in JSON and writes one module:
 
 - **types**: a record per object schema (a property that isn't required is an `Option`; names
-  that aren't identifiers get `@[serial(name = ...)]`), an enum per string enum (identical inline
+  that aren't identifiers get `@[serialization(name = ...)]`), an enum per string enum (identical inline
   enums share one type), `List`, `Map[String, T]`, `Option` for nullable;
 - **server**: `pub trait Api` with one method per operation, taking the typed path, query and
   header parameters and the body, and returning `Result[Out, problem.ApiError]`;

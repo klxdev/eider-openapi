@@ -1,6 +1,6 @@
 [package]
 name = "eider_openapi"
-version = "0.8.0"
+version = "0.8.1"
 eider = "0.8"
 main = "main.ei"
 description = "eider-openapi: generate Eider types, server stubs and a client from an OpenAPI 3 document (../docs/openapi.md)"

@@ -6,7 +6,7 @@ import core.sys
 import std.bytes
 import std.net
 import std.time
-import std.serial
+import std.serialization
 import json
 import http
 import http.problem
@@ -18,9 +18,9 @@ import openapi.schema
 
 @[derive(Serialize, Deserialize)]
 pub type TodoPriority =
-    | @[serial(name = "low")] Low
-    | @[serial(name = "normal")] Normal
-    | @[serial(name = "high")] High
+    | @[serialization(name = "low")] Low
+    | @[serialization(name = "normal")] Normal
+    | @[serialization(name = "high")] High
 
 /// A thing to do
 @[derive(Serialize, Deserialize)]
@@ -409,10 +409,10 @@ impl Client {
             Err(m) => { return Err(Failure(0, List.new(), m)) }
         }
         if resp.status < 200 || resp.status >= 300 { return Err(Failure(resp.status, resp.body, String.from("unexpected status"))) }
-        let got: Result[List[Todo], serial.Error] = json.from_bytes(resp.body)
+        let got: Result[List[Todo], serialization.Error] = json.from_bytes(resp.body)
         match got {
             Ok(v) => Ok(v)
-            Err(e) => Err(Failure(resp.status, resp.body, openapi.text(serial.error_text(e))))
+            Err(e) => Err(Failure(resp.status, resp.body, openapi.text(serialization.error_text(e))))
         }
     }
 
@@ -425,7 +425,7 @@ impl Client {
         req.set_header("Accept", sys.lit("application/json"))
         let enc = match json.to_bytes(body) {
             Ok(b) => b
-            Err(e) => { return Err(Failure(0, List.new(), openapi.text(serial.error_text(e)))) }
+            Err(e) => { return Err(Failure(0, List.new(), openapi.text(serialization.error_text(e)))) }
         }
         req.set_header("Content-Type", sys.lit("application/json"))
         req.body = schema.prune(create_todo_body(), enc)
@@ -437,10 +437,10 @@ impl Client {
             Err(m) => { return Err(Failure(0, List.new(), m)) }
         }
         if resp.status < 200 || resp.status >= 300 { return Err(Failure(resp.status, resp.body, String.from("unexpected status"))) }
-        let got: Result[Todo, serial.Error] = json.from_bytes(resp.body)
+        let got: Result[Todo, serialization.Error] = json.from_bytes(resp.body)
         match got {
             Ok(v) => Ok(v)
-            Err(e) => Err(Failure(resp.status, resp.body, openapi.text(serial.error_text(e))))
+            Err(e) => Err(Failure(resp.status, resp.body, openapi.text(serialization.error_text(e))))
         }
     }
 
@@ -458,10 +458,10 @@ impl Client {
             Err(m) => { return Err(Failure(0, List.new(), m)) }
         }
         if resp.status < 200 || resp.status >= 300 { return Err(Failure(resp.status, resp.body, String.from("unexpected status"))) }
-        let got: Result[Todo, serial.Error] = json.from_bytes(resp.body)
+        let got: Result[Todo, serialization.Error] = json.from_bytes(resp.body)
         match got {
             Ok(v) => Ok(v)
-            Err(e) => Err(Failure(resp.status, resp.body, openapi.text(serial.error_text(e))))
+            Err(e) => Err(Failure(resp.status, resp.body, openapi.text(serialization.error_text(e))))
         }
     }
 
@@ -476,7 +476,7 @@ impl Client {
         req.set_header("Accept", sys.lit("application/json"))
         let enc = match json.to_bytes(body) {
             Ok(b) => b
-            Err(e) => { return Err(Failure(0, List.new(), openapi.text(serial.error_text(e)))) }
+            Err(e) => { return Err(Failure(0, List.new(), openapi.text(serialization.error_text(e)))) }
         }
         req.set_header("Content-Type", sys.lit("application/json"))
         req.body = schema.prune(update_todo_body(), enc)
@@ -488,10 +488,10 @@ impl Client {
             Err(m) => { return Err(Failure(0, List.new(), m)) }
         }
         if resp.status < 200 || resp.status >= 300 { return Err(Failure(resp.status, resp.body, String.from("unexpected status"))) }
-        let got: Result[Todo, serial.Error] = json.from_bytes(resp.body)
+        let got: Result[Todo, serialization.Error] = json.from_bytes(resp.body)
         match got {
             Ok(v) => Ok(v)
-            Err(e) => Err(Failure(resp.status, resp.body, openapi.text(serial.error_text(e))))
+            Err(e) => Err(Failure(resp.status, resp.body, openapi.text(serialization.error_text(e))))
         }
     }
 

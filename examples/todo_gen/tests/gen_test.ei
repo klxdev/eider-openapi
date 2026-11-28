@@ -12,7 +12,7 @@ import std.net
 import std.sort
 import std.sync
 import std.task
-import std.serial
+import std.serialization
 import std.time
 import json
 import http
@@ -21,7 +21,7 @@ import http.server
 import openapi
 import todo_gen.api
 
-fn js[T: serial.Serialize](x: T) -> List[u8] { json.to_bytes(x).unwrap_or(List.new()) }
+fn js[T: serialization.Serialize](x: T) -> List[u8] { json.to_bytes(x).unwrap_or(List.new()) }
 
 type Db = { next: i64, items: Map[i64, api.Todo] }
 
