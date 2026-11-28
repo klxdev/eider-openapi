@@ -187,13 +187,13 @@ fn leave_alone[F: Schematic]() -> F { F.sample() }
 pub fn record_schema[T](proto: T) -> schema.Schema {
     let mut s = schema.object()
     let placeholder = T(comptime for f in fields(T) {
-        comptime if attr[serialization.serial](f).skip || attr[serialization.json](f).skip {
+        comptime if attr[serialization.serialization](f).skip || attr[serialization.json](f).skip {
             leave_alone()
         } else {
             comptime if attr[serialization.json](f).flatten {
                 flat_of(inout s)
             } else {
-                prop_of(inout s, serialization.member_name(f.name, serialization.pick("json", attr[serialization.serial](f).name, attr[serialization.json](f).name, ""), serialization.pick("json", attr[serialization.serial](T).rename_all, attr[serialization.json](T).rename_all, "")), serialization.flag("json", attr[serialization.serial](f).default, attr[serialization.json](f).default, false), attr[serialization.check](f))
+                prop_of(inout s, serialization.member_name(f.name, serialization.pick("json", attr[serialization.serialization](f).name, attr[serialization.json](f).name, ""), serialization.pick("json", attr[serialization.serialization](T).rename_all, attr[serialization.json](T).rename_all, "")), serialization.flag("json", attr[serialization.serialization](f).default, attr[serialization.json](f).default, false), attr[serialization.check](f))
             }
         }
     })
@@ -212,7 +212,7 @@ fn enum_sample[T]() -> T {
 
 /// The tag key of enum T for JSON ("" when variants are keyed by their name).
 fn tag_of[T](proto: T) -> str {
-    serialization.pick("json", attr[serialization.serial](T).tag, attr[serialization.json](T).tag, "")
+    serialization.pick("json", attr[serialization.serialization](T).tag, attr[serialization.json](T).tag, "")
 }
 
 /// Field `name` of a variant's object schema (always required, as the encoder writes it).
@@ -226,9 +226,9 @@ pub fn enum_schema[T](proto: T) -> schema.Schema {
     let mut unit = schema.string()
     let mut alts: List[schema.Schema] = List.new()
     comptime for v in variants(T) {
-        let rule = serialization.pick("json", attr[serialization.serial](T).rename_all, attr[serialization.json](T).rename_all, "")
+        let rule = serialization.pick("json", attr[serialization.serialization](T).rename_all, attr[serialization.json](T).rename_all, "")
         let tag = tag_of(proto)
-        let name = serialization.member_name(v.name, serialization.pick("json", attr[serialization.serial](v).name, attr[serialization.json](v).name, ""), rule)
+        let name = serialization.member_name(v.name, serialization.pick("json", attr[serialization.serialization](v).name, attr[serialization.json](v).name, ""), rule)
         let mut n: u32 = 0
         comptime for f in fields(v) { n += 1 }
         if n == 0 {
