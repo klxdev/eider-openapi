@@ -28,9 +28,9 @@ against a golden file.
 | OpenAPI | `openapi`, `openapi/schema` (eider-openapi) | one operation value drives routing, validation and the served description |
 | middleware | `http/middleware`, `http/metrics`, `http/problem` | request ids, access logs, timeouts, CORS, bearer and Basic auth, metrics, problem+json errors |
 
-The server speaks plain HTTP. Run it on loopback or a private interface behind a
-TLS-terminating proxy; TLS 1.3 written in Eider is planned (eider-lang's
-`docs/design/roadmap.md`, P1.4).
+The server speaks plain HTTP unless you give it TLS: eider-http's `http/secure` terminates TLS 1.3
+with eider-tls (eider-http's `docs/services.md`, "TLS"). Without it, run the server on loopback or a
+private interface behind a TLS-terminating proxy.
 
 ## A REST service with OpenAPI, step by step
 
@@ -191,17 +191,17 @@ The served description includes the 400 and 415 responses the validation can giv
 
 ## Limits to know
 
-- One OS thread serves one connection at a time: `cfg.workers` bounds concurrency, and
-  connections beyond the queue get 503. Stackless tasks, which lift this without changing
-  `serve`'s signature, are planned.
+- One lightweight task serves each connection: `cfg.workers` bounds how many are served at once, and
+  connections beyond the queue get 503 (eider-http's `docs/services.md`).
 - A trap in a handler (an overflow, an index out of bounds, `unwrap` on `None`) ends the
-  process. Validate input before arithmetic; eider-rpc's examples/kvstore checks for overflow
-  before adding. Containing traps is planned.
+  process unless the handler runs under eider-http's `recover` (`http/service` stacks it): then the
+  client gets a 500. Validate input before arithmetic; eider-rpc's examples/kvstore checks for overflow
+  before adding.
 - A handler that blocks forever holds a worker forever; `middleware.timeout` bounds the
   answer, not the thread. Pass `req.deadline` down to anything that waits.
 - Bodies are read whole (up to `Limits.max_body`, 1 MiB by default); streaming bodies are
   planned. Floats aren't in the language yet, so there are no `number` schemas.
-- No TLS in the server: put it behind a proxy.
+- TLS is opt-in (`http/secure`); without it, put the server behind a proxy.
 
 eider-http's `docs/services.md`, eider-rpc's `docs/jsonrpc.md` and eider-openapi's
 `docs/openapi.md` describe the architecture, the limits and defaults, and the security
