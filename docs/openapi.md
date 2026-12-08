@@ -57,6 +57,8 @@ can't continue on the next line yet (gap O1 below).
 |---|---|
 | `openapi` (openapi.ei) | `Op` and its builder, `Service` (`component`, `bearer_auth`, `add`, `add_with`, `raw`, `document`, `handler`), `validate`/`validated`, `Input`, `typed`, `obj`/`arr` for writing JSON results, `pretty` |
 | `openapi/schema` | `Schema` and its builder, `emit`/`to_json` (rendering), `check`/`validate` (JSON values), `check_text` (parameters), `parse_int` |
+| `openapi/derive` | `Schematic`: schemas derived from types |
+| `openapi/openrpc` | `document[D]`: the OpenRPC document of a service trait |
 
 From eider-http: `http/problem` (`ApiError`, problem+json) and `http/middleware`
 (`bearer`, `body_limit`), which the service applies to operations that ask for them. The
@@ -218,6 +220,27 @@ Not supported (the generator names the place in the document): `number` (floats)
 than HTTP bearer, recursive schemas, YAML. Operations take JSON documents only. Generated
 operation builders use one call per statement because a long method chain overflows the
 compiler (eider-lang#153).
+
+## OpenRPC from a service trait (`openapi/openrpc`)
+
+A JSON-RPC service declared as a trait (the kind eider-rpc's `service.mount_trait` serves) is
+described from the trait itself:
+
+```eider
+trait Billing {
+    fn charge(self, req: Charge) -> Result[Receipt, jsonrpc.Error]
+    fn count(self) -> Result[i64, jsonrpc.Error]
+}
+
+let doc = openrpc.document[dyn Billing]("Billing", "1.0.0", "billing")    // OpenRPC 1.3.2, JSON text
+```
+
+`document` goes over the trait's methods by comptime reflection (`methods(dyn Billing)`, Eider
+0.10), so a method added to the trait is in the document. Each method is `<prefix>.<name>`. A
+method takes no parameter or one `Schematic` record: the record's properties are the method's
+parameters, in field order, `required` as the record's schema says. The result is the schema of
+`R` in `Result[R, E]` (`R` is `Schematic`; `E` is not described). A method of another shape does
+not compile here. tests/openrpc_test.ei prints two documents.
 
 ## Errors (`http/problem`)
 

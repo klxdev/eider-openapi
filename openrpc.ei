@@ -1,0 +1,115 @@
+//! openapi/openrpc: the OpenRPC description of a JSON-RPC service, derived from the trait that
+//! declares it (the one eider-rpc's `service.mount_trait` serves), so the document can't drift
+//! from the methods.
+//!
+//!     trait Billing {
+//!         fn charge(self, req: Charge) -> Result[Receipt, jsonrpc.Error]
+//!         fn count(self) -> Result[i64, jsonrpc.Error]
+//!     }
+//!
+//!     let doc = openrpc.document[dyn Billing]("Billing", "1.0.0", "billing")   // JSON text
+//!
+//! The methods are read by comptime reflection (`methods(dyn Billing)`): each becomes
+//! `<prefix>.<name>`. A method takes no parameter or one record that is `Schematic`
+//! (openapi/derive): the record's properties are the method's parameters, in the record's field
+//! order, each required as the record's schema says (by name or by position, as eider-rpc reads
+//! them). The result is the schema of `R` in the method's `Result[R, E]`; `R` is `Schematic` too.
+//! The schemas are the ones `json_schema()` gives, attributes and `@[check]` rules included.
+
+import core.sys
+import std.bytes
+import json
+import openapi.schema
+import openapi.derive
+
+/// The OpenRPC version the document names.
+pub const VERSION: str = "1.3.2"
+
+/// What a method answers with: for `Result[R, E]`, the schema of `R`.
+pub trait Answer {
+    fn answer_schema() -> schema.Schema
+}
+
+impl[R: derive.Schematic, E] Answer for Result[R, E] {
+    fn answer_schema() -> schema.Schema { R.json_schema() }
+}
+
+fn answer_of[X: Answer]() -> schema.Schema { X.answer_schema() }
+
+fn params_of[P: derive.Schematic]() -> schema.Schema { P.json_schema() }
+
+type Obj = { keys: List[List[u8]], vals: List[u32] }
+
+fn obj() -> Obj { Obj(List.new(), List.new()) }
+
+impl Obj {
+    fn put(inout self, key: str, v: u32) {
+        self.keys.push(sys.lit(key))
+        self.vals.push(v)
+    }
+
+    fn done(self, inout d: json.Doc) -> u32 { json.new_object(inout d, self.keys, self.vals) }
+}
+
+fn has(names: List[List[u8]], name: List[u8]) -> bool {
+    for n in names {
+        if bytes.eq(n, name) { return true }
+    }
+    false
+}
+
+/// One content descriptor per property of the parameter record's schema.
+fn descriptors(inout d: json.Doc, s: schema.Schema) -> u32 {
+    let mut out: List[u32] = List.new()
+    for p in s.props {
+        let mut o = obj()
+        o.put("name", json.new_string(inout d, p.name))
+        if has(s.required, p.name) { o.put("required", json.new_bool(inout d, true)) }
+        o.put("schema", schema.emit(inout d, p.schema))
+        out.push(o.done(inout d))
+    }
+    json.new_array(inout d, out)
+}
+
+fn method(inout d: json.Doc, prefix: str, name: str, params: u32, result: schema.Schema) -> u32 {
+    let mut full = sys.lit(prefix)
+    if full.len() > 0 { full.push(46) }
+    bytes.append(inout full, sys.lit(name))
+    let mut r = obj()
+    r.put("name", json.new_string(inout d, sys.lit("result")))
+    r.put("schema", schema.emit(inout d, result))
+    let rn = r.done(inout d)
+    let mut o = obj()
+    o.put("name", json.new_string(inout d, full))
+    o.put("params", params)
+    o.put("result", rn)
+    o.done(inout d)
+}
+
+/// The OpenRPC document of service trait `D` (`document[dyn Billing](...)`) as JSON text: a
+/// method `<prefix>.<name>` per method of the trait (see the module comment).
+pub fn document[D](title: str, version: str, prefix: str) -> List[u8] {
+    let mut d = json.new_doc()
+    let mut ms: List[u32] = List.new()
+    comptime for m in methods(D) {
+        comptime if m.params == 0 {
+            let none = json.new_array(inout d, List.new())
+            ms.push(method(inout d, prefix, m.name, none, answer_of[m.Result]()))
+        } else {
+            comptime for a in fields(m) {
+                let ps = descriptors(inout d, params_of[a.Type]())
+                ms.push(method(inout d, prefix, m.name, ps, answer_of[m.Result]()))
+            }
+        }
+    }
+    let mut info = obj()
+    info.put("title", json.new_string(inout d, sys.lit(title)))
+    info.put("version", json.new_string(inout d, sys.lit(version)))
+    let info_node = info.done(inout d)
+    let mut root = obj()
+    root.put("openrpc", json.new_string(inout d, sys.lit(VERSION)))
+    root.put("info", info_node)
+    root.put("methods", json.new_array(inout d, ms))
+    let rn = root.done(inout d)
+    json.write(d, rn)
+}

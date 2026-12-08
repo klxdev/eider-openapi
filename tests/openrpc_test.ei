@@ -1,0 +1,27 @@
+// openapi/openrpc: the OpenRPC document of a service trait, read by reflection over its methods.
+
+import core.sys
+import std.io
+import std.serialization
+import json
+import openapi.schema
+import openapi.derive
+import openapi.openrpc
+
+type RpcError = { code: i64 }
+
+@[derive(Serialize, Deserialize, Schematic), serialization(rename_all = "camelCase")]
+type Charge = { account: String, @[check(min = 1)] amount_cents: u32, memo: Option[String] }
+
+@[derive(Serialize, Deserialize, Schematic)]
+type Receipt = { id: i64, account: String }
+
+trait Billing {
+    fn charge(self, req: Charge) -> Result[Receipt, RpcError]
+    fn count(self) -> Result[i64, RpcError]
+}
+
+fn main() uses io {
+    io.outln(openrpc.document[dyn Billing]("Billing", "1.0.0", "billing"))
+    io.outln(openrpc.document[dyn Billing]("Bare", "0.1.0", ""))
+}
