@@ -3,7 +3,7 @@
 eider-openapi's versions (semver). Before 1.0 the MAJOR.MINOR is the Eider toolchain's it
 goes with (`eider` in eider.toml), the PATCH its own.
 
-## Unreleased (0.10.0)
+## 0.10.0
 
 - **`openapi/openrpc`: the OpenRPC document of a service trait (eider-lang#154).** `openrpc.document[dyn Billing](title, version, prefix)` is the OpenRPC 1.3.2 description of a JSON-RPC service as JSON text, read from the trait by comptime reflection over its methods (new in Eider 0.10): a method per trait method, its parameters the properties of the method's `Schematic` record, its result the schema of `R` in `Result[R, E]`. It describes the services eider-rpc's `service.mount_trait` serves.
 
